@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="ja" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PassCraft Pro - 論理的志望理由書作成ナビ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        logic: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                        serif: ['Shippori Mincho', 'Yu Mincho', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* 原稿用紙風デザイン */
+        .genko-paper {
+            background-color: #fcfbfa;
+            background-image: 
+                linear-gradient(90deg, rgba(220, 100, 50, 0.15) 1px, transparent 1px),
+                linear-gradient(0deg, rgba(220, 100, 50, 0.15) 1px, transparent 1px);
+            background-size: 24px 24px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.03);
+            font-family: 'Shippori Mincho', 'Yu Mincho', serif;
+            line-height: 24px;
+            letter-spacing: 10px;
+            padding-left: 10px;
+        }
+
+        /* 縦書きモード */
+        .vertical-mode {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            height: 520px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        /* スクロールバー装飾 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 antialiased">
+
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- ロゴ -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-brain text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="font-bold text-lg text-slate-900 leading-tight">PassCraft</h1>
+                            <span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded">Pro Logic Edition</span>
+                        </div>
+                        <p class="text-xs text-slate-500">論理的一貫性を極める 志望理由書作成ナビ</p>
+                    </div>
+                </div>
+
+                <!-- アクション -->
+                <div class="flex items-center space-x-3">
+                    <div class="relative">
+                        <select id="schoolSelect" onchange="switchSchool()" class="appearance-none bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg pl-3 pr-8 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                            <!-- JSで読み込み -->
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-2.5 top-3 text-xs text-slate-400 pointer-events-none"></i>
+                    </div>
+
+                    <button onclick="openSchoolModal()" class="inline-flex items-center px-3 py-2 border border-slate-300 text-xs font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 transition shadow-sm" title="志望校の追加">
+                        <i class="fa-solid fa-plus sm:mr-1"></i>
+                        <span class="hidden sm:inline">志望校追加</span>
+                    </button>
+
+                    <button onclick="saveCurrentData(true)" class="inline-flex items-center px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 transition shadow-sm">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i>
+                        保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
+        
+        <!-- タブナビゲーション -->
+        <div class="no-print flex border-b border-slate-200 mb-6 bg-white rounded-t-xl px-2 pt-2 shadow-sm overflow-x-auto">
+            <button onclick="switchTab('wizard')" id="tab-wizard" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-600 flex items-center whitespace-nowrap transition">
+                <i class="fa-solid fa-sitemap mr-2"></i>1. ロジック構築（構成ノート）
+            </button>
+            <button onclick="switchTab('editor')" id="tab-editor" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center whitespace-nowrap transition">
+                <i class="fa-solid fa-pen-nib mr-2"></i>2. 文章推敲 & プレビュー
+            </button>
+            <button onclick="switchTab('guide')" id="tab-guide" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center whitespace-nowrap transition">
+                <i class="fa-solid fa-lightbulb mr-2"></i>ロジカル思考ガイド & 例文
+            </button>
+            <button onclick="switchTab('checklist')" id="tab-checklist" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center whitespace-nowrap transition">
+                <i class="fa-solid fa-clipboard-check mr-2"></i>論理チェックリスト
+            </button>
+        </div>
+
+        <div id="content-wizard" class="tab-content flex-1 space-y-6">
+            
+            <!-- 志望校基本設定 & 論理モデル選択 -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="bg-brand-100 text-brand-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">志望基本情報</span>
+                        <h2 class="text-base font-bold text-slate-800" id="wizardSchoolTitle">大学名・学部・選抜方式</h2>
+                    </div>
+                    <div class="flex items-center space-x-2 text-xs text-slate-500">
+                        <label for="targetCountInput" class="font-medium">指定目標文字数:</label>
+                        <input type="number" id="targetCountInput" value="800" step="50" onchange="updateTargetCount(this.value)" class="w-20 px-2 py-1 border border-slate-300 rounded text-center font-bold text-slate-700 focus:ring-1 focus:ring-brand-500">
+                        <span>字程度</span>
+                    </div>
+                </div>
+
+                <!-- 志望校情報入力 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">大学名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="univName" oninput="updateBasicInfo()" placeholder="例：東京科学大学" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">学部・学科名</label>
+                        <input type="text" id="facultyName" oninput="updateBasicInfo()" placeholder="例：情報理工学院 情報工学系" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">入試区分 / 方式</label>
+                        <input type="text" id="admissionType" oninput="updateBasicInfo()" placeholder="例：総合型選抜 / 推薦型" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 論理フレームワーク選択パネル -->
+                <div class="pt-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center">
+                        <i class="fa-solid fa-diagram-project text-brand-600 mr-1.5"></i> 採用する論理構成パターン（フレームワーク）を選択:
+                    </label>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <label class="relative flex flex-col p-3 border rounded-xl cursor-pointer hover:border-brand-400 transition bg-slate-50/50 has-[:checked]:bg-brand-50/40 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-slate-800">1. 問題解決・社会貢献型</span>
+                                <input type="radio" name="logicPattern" value="problem_solving" checked onchange="switchLogicPattern('problem_solving')" class="text-brand-600 focus:ring-brand-500">
+                            </div>
+                            <p class="text-[11px] text-slate-500 leading-normal">【おすすめ】社会課題・探究問題の発見 → 大学での学術的解決手段 → 卒後の貢献</p>
+                        </label>
+
+                        <label class="relative flex flex-col p-3 border rounded-xl cursor-pointer hover:border-brand-400 transition bg-slate-50/50 has-[:checked]:bg-brand-50/40 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-slate-800">2. 自己成長・キャリア軸型</span>
+                                <input type="radio" name="logicPattern" value="career_growth" onchange="switchLogicPattern('career_growth')" class="text-brand-600 focus:ring-brand-500">
+                            </div>
+                            <p class="text-[11px] text-slate-500 leading-normal">高校での実践・強み → 限界やさらなる専門性の必要性 → 大学での研究 → 夢の実現</p>
+                        </label>
+
+                        <label class="relative flex flex-col p-3 border rounded-xl cursor-pointer hover:border-brand-400 transition bg-slate-50/50 has-[:checked]:bg-brand-50/40 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-slate-800">3. 学問探究・研究重視型</span>
+                                <input type="radio" name="logicPattern" value="academic_research" onchange="switchLogicPattern('academic_research')" class="text-brand-600 focus:ring-brand-500">
+                            </div>
+                            <p class="text-[11px] text-slate-500 leading-normal">学問的疑問/関心 → 先行研究の限界と貴学の強み → ゼミ・研究室での構想 → 論文・将来</p>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ステップ形式のロジック構築フォーム -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 左側：構成ステップ (2カラム) -->
+                <div class="lg:col-span-2 space-y-5" id="stepContainer">
+
+                    <!-- Step 1: 結論・核となる宣言 (Conclusion First) -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                                <h3 class="font-bold text-slate-800 text-sm" id="label-step1">【結論】何を学び、何を目指すために志望したか（メイン主張）</h3>
+                            </div>
+                            <button onclick="insertTemplate('step1')" class="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ヒント/例文
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-2">
+                            <p class="text-xs text-slate-500" id="desc-step1">冒頭で「私が貴学を志望する目的」を明確に提示します。結論ファーストで採点者に最も伝えたい芯を簡潔に宣言します。</p>
+                            <textarea id="step1_input" rows="3" oninput="autoSaveDraft()" placeholder="例：私は貴学〇〇学部において、AI技術を活用した地方交通網の最適化について研究し、将来、過疎地域の移動課題を解決するシステムエンジニアを目指すため、志望いたしました。" class="w-full text-sm border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: 背景と契機 (Background / Cause) -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                                <h3 class="font-bold text-slate-800 text-sm" id="label-step2">【根拠/過去】問題意識を抱いたきっかけ・高校時代の探究体験</h3>
+                            </div>
+                            <button onclick="insertTemplate('step2')" class="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ヒント/例文
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-2">
+                            <p class="text-xs text-slate-500" id="desc-step2">なぜそのテーマに強い興味を持ったのか。高校での授業、探究学習、部活動、読書、個人的な体験など、具体的エピソードを記します。</p>
+                            <textarea id="step2_input" rows="3" oninput="autoSaveDraft()" placeholder="例：高校2年の探究学習で地元路線バスの利用率低迷について調査した際、運行ダイヤと高齢者の通院需要の乖離という構造的課題を痛感したことが原点です。" class="w-full text-sm border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: なぜ「この大学・学科」なのか (Why THIS University) -->
+                    <div class="bg-white rounded-xl border-slate-200 shadow-sm overflow-hidden border">
+                        <div class="bg-indigo-50/50 border-b border-indigo-100 px-5 py-3 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+                                <h3 class="font-bold text-indigo-900 text-sm" id="label-step3">【核心/現在】他大にはない「貴学ならでは」の妥当性と必然性</h3>
+                            </div>
+                            <button onclick="insertTemplate('step3')" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ヒント/例文
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-2">
+                            <p class="text-xs text-slate-500" id="desc-step3">他大学ではなく貴学である論理的理由。特定のゼミ/研究室、教授、特徴的なカリキュラム、アドミッション・ポリシーへの共感を挙げます。</p>
+                            <textarea id="step3_input" rows="3" oninput="autoSaveDraft()" placeholder="例：数ある大学の中で貴学を熱望する理由は、データ分析と地域実証実験を融合した「〇〇演習」や、交通AI研究の第一人者である〇〇教授のゼミが存在する唯一無二の環境だからです。" class="w-full text-sm border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: 大学での具体的な履修・研究計画 (Action Plan) -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">4</span>
+                                <h3 class="font-bold text-slate-800 text-sm" id="label-step4">【学び/計画】4年間の具体的アプローチ・研究テーマ</h3>
+                            </div>
+                            <button onclick="insertTemplate('step4')" class="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ヒント/例文
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-2">
+                            <p class="text-xs text-slate-500" id="desc-step4">入学後何を学ぶか。1-2年次での基礎修得、3年次からの専門ゼミ・卒論テーマ、インターンシップ等の実行計画です。</p>
+                            <textarea id="step4_input" rows="3" oninput="autoSaveDraft()" placeholder="例：1・2年次でアルゴリズムと都市計画論の基礎を固め、3年次からは〇〇研究室にて「オンデマンド型乗合タクシーの最適ルーティング」をテーマに卒業研究を行いたいです。" class="w-full text-sm border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: 将来の展望と社会への還元 (Goal & Value) -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">5</span>
+                                <h3 class="font-bold text-slate-800 text-sm" id="label-step5">【展望/未来】卒業後のキャリア目標と社会貢献</h3>
+                            </div>
+                            <button onclick="insertTemplate('step5')" class="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ヒント/例文
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-2">
+                            <p class="text-xs text-slate-500" id="desc-step5">大学での学びを通じて将来社会でどのような役割を果たしたいか。自身の問い（Step2）に対する最終ゴールです。</p>
+                            <textarea id="step5_input" rows="3" oninput="autoSaveDraft()" placeholder="例：卒業後はモビリティ開発を行う企業で技術者として活躍し、地方自治体と連携して持続可能な地域交通インフラの構築に貢献する所存です。" class="w-full text-sm border border-slate-300 rounded-lg p-3 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 論理結合・文章作成ボタン -->
+                    <div class="pt-2 text-right">
+                        <button onclick="generateCombinedText()" class="inline-flex items-center px-6 py-3.5 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-md transition transform active:scale-95">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-2 text-amber-300"></i> 論理文章を自動構築して推敲へ進む
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="space-y-6">
+                    <!-- 論理整合性（ロジカル・コネクション）モニター -->
+                    <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-chart-line text-logic-600 mr-2"></i> 論理の一貫性スコア
+                            </h3>
+                            <span id="logicScoreBadge" class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-600">測定中</span>
+                        </div>
+
+                        <!-- スコアゲージ -->
+                        <div>
+                            <div class="flex justify-between text-xs text-slate-600 mb-1">
+                                <span>ロジック構築度</span>
+                                <span id="logicPercentText" class="font-bold text-brand-600">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                                <div id="logicProgressBar" class="bg-gradient-to-r from-amber-400 to-logic-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 論理の3大連鎖チェック -->
+                        <div class="space-y-2 pt-1 text-xs">
+                            <p class="text-[11px] font-bold text-slate-500">【必須】論理の3大整合軸:</p>
+                            
+                            <div id="chain-past-present" class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start space-x-2">
+                                <i class="fa-solid fa-link text-slate-400 mt-0.5"></i>
+                                <div>
+                                    <span class="font-bold text-slate-700 block">① 契機 ⇄ 貴学での学び</span>
+                                    <span class="text-[11px] text-slate-500" id="chain1-status">過去の問題意識を解決できる環境が貴学にあるか？</span>
+                                </div>
+                            </div>
+
+                            <div id="chain-present-future" class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start space-x-2">
+                                <i class="fa-solid fa-link text-slate-400 mt-0.5"></i>
+                                <div>
+                                    <span class="font-bold text-slate-700 block">② 貴学での学び ⇄ 将来像</span>
+                                    <span class="text-[11px] text-slate-500" id="chain2-status">大学での研究が卒業後の夢に直結しているか？</span>
+                                </div>
+                            </div>
+
+                            <div id="chain-why-this" class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start space-x-2">
+                                <i class="fa-solid fa-bullseye text-slate-400 mt-0.5"></i>
+                                <div>
+                                    <span class="font-bold text-slate-700 block">③ 唯一性の証明 (Why THIS Univ?)</span>
+                                    <span class="text-[11px] text-slate-500" id="chain3-status">「他大学でも言えること」になっていないか？</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 評価者の視点（ロジカル指導カード） -->
+                    <div class="bg-gradient-to-br from-indigo-900 to-slate-900 rounded-xl p-5 text-white shadow-md space-y-3">
+                        <h3 class="text-sm font-bold flex items-center text-amber-300">
+                            <i class="fa-solid fa-graduation-cap mr-2"></i> 大学教授（採点者）の評価基準
+                        </h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            教授陣は「この受験生は本当にうちで学ぶ目的意識があるか」「文章の筋が通っているか」を厳しく見ます。
+                        </p>
+                        <ul class="text-xs space-y-2 text-slate-200 border-t border-slate-700/80 pt-3">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-logic-500 mt-0.5 mr-2"></i>
+                                <span>「結論」が冒頭で明確に宣言されているか</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-logic-500 mt-0.5 mr-2"></i>
+                                <span>「なぜ本学か」に固有の教員名・科目・設備があるか</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-logic-500 mt-0.5 mr-2"></i>
+                                <span>過去の経験と将来の夢が学問で結びついているか</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-editor" class="tab-content flex-1 hidden space-y-6">
+            
+            <!-- 上部コントロールツールバー -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center space-x-4">
+                    <!-- 文字数インジケーター -->
+                    <div>
+                        <span class="text-[11px] text-slate-500 block font-medium">現在の文字数</span>
+                        <div class="flex items-baseline space-x-1">
+                            <span id="charCount" class="text-2xl font-bold text-slate-900">0</span>
+                            <span class="text-xs text-slate-500">/ <span id="targetCharDisplay">800</span>字</span>
+                        </div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-200"></div>
+                    <div>
+                        <span class="text-[11px] text-slate-500 block font-medium">原稿用紙換算</span>
+                        <span id="genkoSheets" class="text-sm font-semibold text-slate-700">約 0 枚</span>
+                    </div>
+                </div>
+
+                <!-- プレビューモード切り替え -->
+                <div class="flex items-center space-x-1 bg-slate-100 p-1 rounded-lg">
+                    <button onclick="setPreviewMode('edit')" id="btn-mode-edit" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-800 shadow-sm transition">
+                        <i class="fa-solid fa-pen mr-1"></i> 推敲・編集
+                    </button>
+                    <button onclick="setPreviewMode('horizontal')" id="btn-mode-horizontal" class="px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-align-left mr-1"></i> 横書きプレビュー
+                    </button>
+                    <button onclick="setPreviewMode('vertical')" id="btn-mode-vertical" class="px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-square-full mr-1"></i> 原稿用紙 (縦書き)
+                    </button>
+                </div>
+
+                <!-- 出力・操作系 -->
+                <div class="flex items-center space-x-2">
+                    <button onclick="runLogicalInspection()" class="px-3 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-xs font-bold transition flex items-center border border-indigo-200">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1.5 text-indigo-600"></i> AI論理構成診断
+                    </button>
+                    <button onclick="copyToClipboard()" class="px-3 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-xs font-medium transition flex items-center">
+                        <i class="fa-solid fa-copy mr-1.5"></i> コピー
+                    </button>
+                    <button onclick="downloadAsTxt()" class="px-3 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-xs font-medium transition flex items-center">
+                        <i class="fa-solid fa-download mr-1.5"></i> .txt保存
+                    </button>
+                    <button onclick="window.print()" class="px-3 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-xs font-medium transition flex items-center">
+                        <i class="fa-solid fa-print mr-1.5"></i> 印刷
+                    </button>
+                </div>
+            </div>
+
+            <!-- エディタ & リアルタイム論理診断サイドバー -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
+                
+                <!-- メイン表示（エディタ / 横書き / 縦書き） -->
+                <div class="lg:col-span-2 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden min-h-[520px]">
+                    
+                    <!-- 直接編集モード -->
+                    <div id="view-edit-container" class="p-5 flex-1 flex flex-col">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="mainEssayText" class="text-xs font-bold text-slate-700 flex items-center">
+                                <i class="fa-solid fa-paragraph text-brand-600 mr-1.5"></i> 志望理由書 本文（推敲エディタ）
+                            </label>
+                            <span class="text-[11px] text-slate-400">※ 段落の接続や言葉の修飾を微調整してください</span>
+                        </div>
+                        <textarea id="mainEssayText" oninput="onEssayTextChange()" class="w-full flex-1 min-h-[440px] p-4 text-slate-800 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:outline-none leading-relaxed font-sans text-base resize-y" placeholder="構成ノートで入力した内容を元に、論理的な一連の文章が生成されます。直接編集も可能です。"></textarea>
+                    </div>
+
+                    <!-- 横書きプレビュー -->
+                    <div id="view-horizontal-container" class="hidden p-8 flex-1 bg-white">
+                        <div class="max-w-2xl mx-auto space-y-4">
+                            <div class="border-b border-slate-200 pb-3">
+                                <p class="text-xs text-slate-500" id="prevSchoolInfo">志望校情報</p>
+                                <h2 class="text-xl font-bold text-slate-900" id="prevTitle">志望理由書</h2>
+                            </div>
+                            <div id="horizontalPreviewContent" class="text-slate-800 leading-relaxed font-serif whitespace-pre-wrap text-base"></div>
+                        </div>
+                    </div>
+
+                    <!-- 縦書き（原稿用紙）プレビュー -->
+                    <div id="view-vertical-container" class="hidden p-6 flex-1 bg-amber-50/20 flex justify-center items-center overflow-x-auto">
+                        <div class="genko-paper p-6 border-2 border-red-800/30 rounded">
+                            <div id="verticalPreviewContent" class="vertical-mode text-slate-900 font-serif text-lg"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 右側：論理構造アナライザー -->
+                <div class="space-y-6">
+                    <!-- 文字数達成率 -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="text-xs font-bold text-slate-700 mb-2">文字数達成率 (80%〜100%推奨)</h3>
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden mb-2">
+                            <div id="charProgressBar" class="bg-brand-600 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span id="charProgressStatus">文字数を入力してください</span>
+                            <span id="charRatioDisplay">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- 論理診断結果カード -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                            <h3 class="text-xs font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-microscope text-brand-600 mr-2"></i> 文章論理・構成診断
+                            </h3>
+                            <button onclick="runLogicalInspection()" class="text-[11px] text-brand-600 font-medium hover:underline flex items-center">
+                                <i class="fa-solid fa-rotate-right mr-1"></i>AI再診断
+                            </button>
+                        </div>
+
+                        <div id="inspectionResults" class="space-y-3 text-xs">
+                            <div class="p-3 bg-slate-50 text-slate-600 rounded-lg">
+                                「AI論理構成診断」を押すと、文章の論理的飛躍、結論の明確さ、大学志望の必然性などを高度に解析・指摘します。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 格調高い論理接続詞の推奨 -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                        <h3 class="text-xs font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-link text-emerald-600 mr-2"></i> 論理展開をスムーズにする表現
+                        </h3>
+                        <div class="space-y-2 text-xs text-slate-600">
+                            <div class="p-2 bg-slate-50 rounded border border-slate-100">
+                                <span class="font-bold text-slate-800 block">■ 因果関係（理由の提示）</span>
+                                「〜という課題意識を持った。<strong>この背景には、</strong>〜」「<strong>この経験から痛感したのが、</strong>〜」
+                            </div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-100">
+                                <span class="font-bold text-slate-800 block">■ 目的と手段（本学での学び）</span>
+                                「〜を実現する<strong>手段として、貴学の〇〇カリキュラムは不可欠である。</strong>」
+                            </div>
+                            <div class="p-2 bg-slate-50 rounded border border-slate-100">
+                                <span class="font-bold text-slate-800 block">■ まとめ・抱負</span>
+                                「<strong>以上の理由から、</strong>私は貴学を強く志望する。」
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="content-guide" class="tab-content flex-1 hidden space-y-6">
+            
+            <div class="bg-gradient-to-r from-slate-900 to-indigo-900 rounded-2xl p-6 text-white shadow-md">
+                <h2 class="text-xl font-bold mb-1">論理志望理由書 攻略マスターガイド</h2>
+                <p class="text-xs text-slate-300">感情論や精神論に頼らない、「学問的妥当性」と「必然性」で教授を納得させる論理展開の技術。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- PREP法と論理構成 -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="text-sm font-bold text-brand-600 flex items-center">
+                        <i class="fa-solid fa-cubes mr-2"></i> 志望理由書における PREP法 とは？
+                    </h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        短い指定文字数（400〜1200字）でブレない文章を書く基本はPREP構造です。
+                    </p>
+                    <div class="space-y-2 text-xs">
+                        <div class="p-2.5 bg-brand-50/50 rounded-lg border border-brand-100">
+                            <strong class="text-brand-900 block font-bold">P (Point: 結論)</strong>
+                            貴学〇〇学部で〇〇を学び、将来〇〇を目指すために志望した。
+                        </div>
+                        <div class="p-2.5 bg-brand-50/50 rounded-lg border border-brand-100">
+                            <strong class="text-brand-900 block font-bold">R (Reason: 理由・背景)</strong>
+                            高校での〇〇な実体験・探究から、〇〇という社会的課題を痛感したため。
+                        </div>
+                        <div class="p-2.5 bg-brand-50/50 rounded-lg border border-brand-100">
+                            <strong class="text-brand-900 block font-bold">E (Example: 具体例・本学の魅力)</strong>
+                            貴学の〇〇教授のゼミ、〇〇な実習環境こそが唯一その課題に応えてくれる。
+                        </div>
+                        <div class="p-2.5 bg-brand-50/50 rounded-lg border border-brand-100">
+                            <strong class="text-brand-900 block font-bold">P (Point: 再結論・展望)</strong>
+                            以上の学びを経て、卒業後は〇〇として貢献する所存である。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 「Why THIS University?」を論理的に書くコツ -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="text-sm font-bold text-indigo-600 flex items-center">
+                        <i class="fa-solid fa-bullseye mr-2"></i> 「なぜこの大学か」の論理的根拠
+                    </h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        「雰囲気が良い」「パンフレットに惹かれた」は不合格理由の筆頭です。論理的な比較を行いましょう。
+                    </p>
+                    <div class="space-y-2 text-xs">
+                        <div class="p-2.5 bg-indigo-50/50 rounded-lg border border-indigo-100">
+                            <span class="font-bold text-indigo-900 block">✓ 独自科目・シラバスへの言及</span>
+                            「他大学の〇〇学科でも同領域を扱うが、貴学の『〇〇演習』は理論とフィールドワークが融合している」
+                        </div>
+                        <div class="p-2.5 bg-indigo-50/50 rounded-lg border border-indigo-100">
+                            <span class="font-bold text-indigo-900 block">✓ 教授の研究実績と卒論テーマ</span>
+                            「〇〇論文を発表されている〇〇教授のもとで、〇〇の理論的手法を直接学びたい」
+                        </div>
+                        <div class="p-2.5 bg-indigo-50/50 rounded-lg border border-indigo-100">
+                            <span class="font-bold text-indigo-900 block">✓ アドミッション・ポリシーのキーフレーズ</span>
+                            「貴学の求める人物像である『自主的に問いを立て探究する姿勢』と私の〇〇なアプローチが合致する」
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 学部別 ロジック見本 -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center">
+                    <i class="fa-solid fa-book-open text-brand-600 mr-2"></i> 学部別の論理軸モデル（文系・理系・医療）
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/30">
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold rounded">経済・経営・法・社会</span>
+                        <h4 class="font-bold text-slate-800 mt-2 mb-1">【社会課題の因果構造】</h4>
+                        <p class="text-slate-600 leading-relaxed">
+                            現象（結果）ではなく、原因（制度や経済インセンティブの不備）に着目。「貴学の計量経済学手法で原因を定量分析し、政策提言したい」
+                        </p>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/30">
+                        <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded">理工・情報・農学</span>
+                        <h4 class="font-bold text-slate-800 mt-2 mb-1">【技術的解決と実装】</h4>
+                        <p class="text-slate-600 leading-relaxed">
+                            既存技術のボトルネック（限界）を提示。「貴学の最先端〇〇実験室で新素材/アルゴリズムを検証し、実用化へ繋げたい」
+                        </p>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/30">
+                        <span class="px-2 py-0.5 bg-rose-100 text-rose-800 font-bold rounded">医療・看護・教育</span>
+                        <h4 class="font-bold text-slate-800 mt-2 mb-1">【現場課題と倫理・実践】</h4>
+                        <p class="text-slate-600 leading-relaxed">
+                            単なる「優しさ」ではなく、医療/教育現場の地域差や患者/児童の課題認識。「貴学の高度実習設備で確かなチーム医療/指導法を身につける」
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="content-checklist" class="tab-content flex-1 hidden space-y-6">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6">
+                <div class="border-b border-slate-200 pb-3">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center">
+                        <i class="fa-solid fa-list-check text-brand-600 mr-2"></i> 提出前・論理的一貫性チェックシート
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">1つでもチェックが漏れていると、論理の破綻とみなされるリスクがあります。</p>
+                </div>
+
+                <div class="space-y-3" id="finalCheckListContainer">
+                    <label class="flex items-start p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition border border-slate-100">
+                        <input type="checkbox" class="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <div class="ml-3">
+                            <span class="text-xs sm:text-sm font-bold text-slate-800 block">① 冒頭の一文で「何のために志望したか」の結論が言えているか？</span>
+                            <span class="text-[11px] text-slate-500">前置きが長すぎず、最初の3秒で目的が相手に伝わる構成か。</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition border border-slate-100">
+                        <input type="checkbox" class="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <div class="ml-3">
+                            <span class="text-xs sm:text-sm font-bold text-slate-800 block">② 高校での「課題意識（問）」と、大学での「学び（解）」が繋がっているか？</span>
+                            <span class="text-[11px] text-slate-500">「国際関係に興味を持った（問）」のに「大学では心理学を中心に学ぶ（解）」のような軸ブレがないか。</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition border border-slate-100">
+                        <input type="checkbox" class="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <div class="ml-3">
+                            <span class="text-xs sm:text-sm font-bold text-slate-800 block">③ 大学名・学部名・ゼミ名・教授名・科目名に誤字や不一致がないか？</span>
+                            <span class="text-[11px] text-slate-500">実在しない教授名や他大学のシラバス用語が混ざっていないか。</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition border border-slate-100">
+                        <input type="checkbox" class="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <div class="ml-3">
+                            <span class="text-xs sm:text-sm font-bold text-slate-800 block">④ 接続詞（しかし、したがって、そのため）の論理関係は正しいか？</span>
+                            <span class="text-[11px] text-slate-500">順接と逆接が逆になっていないか。一文が100字を超えて長すぎないか。</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition border border-slate-100">
+                        <input type="checkbox" class="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <div class="ml-3">
+                            <span class="text-xs sm:text-sm font-bold text-slate-800 block">⑤ 語尾（です・ます / だ・である）は全文で完全に統一されているか？</span>
+                            <span class="text-[11px] text-slate-500">1箇所でも混ざると不注意な印象を与えてしまいます。</span>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-center text-indigo-900 text-xs">
+                    <i class="fa-solid fa-shield-halved text-indigo-600 text-lg block mb-1"></i>
+                    すべてのロジックチェックをクリアしたら、自信を持って自信作の志望理由書を提出しましょう！
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 志望校追加モーダル -->
+    <div id="schoolModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <h3 class="font-bold text-slate-900 text-base">志望校の新規登録</h3>
+                <button onclick="closeSchoolModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">大学名 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="modalUnivName" placeholder="例: 明治大学" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">学部・学科</label>
+                    <input type="text" id="modalFacultyName" placeholder="例: 政治経済学部 政治学科" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">目標文字数</label>
+                    <input type="number" id="modalTargetChar" value="800" step="50" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+                <button onclick="closeSchoolModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">キャンセル</button>
+                <button onclick="addNewSchool()" class="px-4 py-2 text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition shadow">登録する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 印刷用非表示エリア -->
+    <div class="hidden print-only p-8 font-serif">
+        <h1 id="printUnivTitle" class="text-2xl font-bold mb-2">志望理由書</h1>
+        <p id="printMetaInfo" class="text-sm text-gray-600 mb-6 border-b pb-2"></p>
+        <div id="printBody" class="text-base leading-relaxed whitespace-pre-wrap"></div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs flex items-center space-x-2 transition transform translate-y-20 opacity-0 z-50 pointer-events-none">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toastMessage">保存しました</span>
+    </div>
+
+    <script>
+        // --- アプリケーションの状態管理 ---
+        const DEFAULT_SCHOOL_ID = 'school_default';
+        let currentSchoolId = DEFAULT_SCHOOL_ID;
+        let previewMode = 'edit'; 
+        let activePattern = 'problem_solving'; // problem_solving, career_growth, academic_research
+
+        // フレームワークごとのステップ・テンプレート定義
+        const LOGIC_PATTERNS = {
+            problem_solving: {
+                labels: [
+                    "【結論】何を学び、何を目指すために志望したか（メイン主張）",
+                    "【根拠/過去】問題意識を抱いたきっかけ・高校時代の探究体験",
+                    "【核心/現在】他大にはない「貴学ならでは」の妥当性と必然性",
+                    "【学び/計画】4年間の具体的アプローチ・研究テーマ",
+                    "【展望/未来】卒業後のキャリア目標と社会貢献"
+                ],
+                descs: [
+                    "冒頭で「私が貴学を志望する目的」を明確に提示します。結論ファーストでアピールします。",
+                    "なぜそのテーマに強い興味を持ったのか。高校での授業、探究学習、社会現象などを記します。",
+                    "他大学ではなく貴学である論理的理由。ゼミ・研究室、教授、独自カリキュラムを挙げます。",
+                    "入学後何を学ぶか。基礎修得、専門ゼミ・卒論テーマ、実証の実行計画です。",
+                    "大学での学びを経て社会でどのような課題解決に寄与したいか。自身の問いに対するゴールです。"
+                ],
+                templates: {
+                    step1: "私は貴学〇〇学部において、〇〇の課題解決に向けた〇〇手法について学び、将来〇〇として持続可能な社会作りに貢献したく志望いたしました。",
+                    step2: "高校〇年の際に〇〇を体験し、〇〇という問題が深刻化している現状を知ったことが契機です。既存の対策では〇〇という限界があると感じ、学術的なアプローチの必要性を痛感しました。",
+                    step3: "数ある大学の中でも貴学を志望する理由は、〇〇の第一人者である〇〇教授のゼミや、フィールドワーク重視の「〇〇プログラム」が存在するためです。この環境は私の探究課題を解決する上で唯一無二です。",
+                    step4: "入学後は1・2年次で〇〇の基礎を体系的に学び、3年次からは〇〇研究室にて「〇〇の最適化」をテーマに卒業研究を深めたいと考えております。",
+                    step5: "卒業後は〇〇分野の専門家として、大学で培った高度な知識と実践力を活かし、〇〇社会の実現に向け邁進する所存です。"
+                }
+            },
+            career_growth: {
+                labels: [
+                    "【結論】志望の目的と目指す将来像（結論ファースト）",
+                    "【過去の経験】高校での挑戦・部活・資格・得た強み",
+                    "【限界と課題】経験から見えたさらなる専門性の必要性（なぜ大学か）",
+                    "【貴学での学び】貴学の教育プログラムと探究テーマ",
+                    "【将来の展望】強み×大学での学びで実現するキャリア"
+                ],
+                descs: [
+                    "将来どのようなプロフェッショナルを目指し、そのために貴学で何を学びたいかを宣言します。",
+                    "高校時代に力を入れたことと、そこで養われた能力（実行力、協調性、分析力等）を述べます。",
+                    "実践の中で直面した壁や「独学では届かない高度な専門性」について述べ、進学の必然性をつなげます。",
+                    "貴学のカリキュラムやアドミッションポリシーと、自身の強みがどう噛み合うかを述べます。",
+                    "自身の強みと大学での専門知を掛け合わせ、社会でどのように飛躍したいかをまとめます。"
+                ],
+                templates: {
+                    step1: "私は将来〇〇の領域で活躍する人材となるため、高度な専門教育と実践的なアプローチを展開する貴学〇〇学部への進学を強く希望いたします。",
+                    step2: "高校時代、私は生徒会（部活動）で〇〇の改革に注力しました。〇〇という困難に対し〇〇という工夫を行い、成果を納めた経験から〇〇の重要性を学びました。",
+                    step3: "しかし同時に、より本質的な問題解決には〇〇や〇〇に関する専門知識が不可欠であると痛感し、大学という専門の府で深く学ぶ必要性を感じました。",
+                    step4: "貴学の〇〇学部は「〇〇」という理念を掲げ、〇〇実習や〇〇ゼミなど理論と実践を結びつける環境が整っています。ここで私の行動力を発揮し探究します。",
+                    step5: "卒業後は貴学での学びと自身の〇〇という強みを活かし、〇〇業界を牽引するリーダーとして貢献する所存です。"
+                }
+            },
+            academic_research: {
+                labels: [
+                    "【結論】貴学で究めたい学問的問いと志望理由",
+                    "【学問的関心】興味の原点・先行研究や読書からの問い",
+                    "【貴学の優位性】なぜ貴学の研究環境・教授陣なのか",
+                    "【研究計画】卒業論文の構想・履修モデル",
+                    "【学術的展望】研究成果の還元・将来の構想"
+                ],
+                descs: [
+                    "探究したい学問領域と、貴学でその知を深めたいという意思を明確にします。",
+                    "単なる個人的体験ではなく、文献、ニュース、学問的疑問から生じた「問い」を記述します。",
+                    "貴学の特定の論文、研究室の設備、学説のアプローチなど専門的な理由を挙げます。",
+                    "4年間でどの理論を履修し、どのようなテーマで卒論を執筆したいかの計画です。",
+                    "その研究が将来の社会や関連分野にどのように寄与・還元されるかを論じます。"
+                ],
+                templates: {
+                    step1: "私は〇〇学の観点から〇〇という現象の解明を目指したく、当該分野の先端研究を誇る貴学〇〇学部を志望いたしました。",
+                    step2: "〇〇著の『〇〇』を読了した際、〇〇における〇〇の先行研究に強い関心を抱きました。特に〇〇の条件下でなぜ〇〇が生じるのかという疑問が私の探究心の原点です。",
+                    step3: "貴学の〇〇学科は〇〇アプローチにおいて国内最高峰の研究実績を有し、特に〇〇教授の研究室では〇〇の手法を用いた最新の研究が行われている点に強く惹かれました。",
+                    step4: "入学後は〇〇論および〇〇分析手法を修得し、卒業研究では「〇〇における〇〇の比較考察」をテーマに論文を執筆したいと考えております。",
+                    step5: "卒業後は大学院進学や専門職への就職を通じて、研究で得た知見を社会へ還元し、〇〇分野の発展に寄与する所存です。"
+                }
+            }
+        };
+
+        // 初期データの取得
+        function getStorageData() {
+            const stored = localStorage.getItem('passcraft_pro_schools');
+            if (stored) {
+                try { return JSON.parse(stored); } catch (e) { console.error(e); }
+            }
+            const initial = {};
+            initial[DEFAULT_SCHOOL_ID] = {
+                id: DEFAULT_SCHOOL_ID,
+                univName: '第一志望大学',
+                facultyName: '経済学部 経済学科',
+                admissionType: '総合型選抜',
+                targetChar: 800,
+                logicPattern: 'problem_solving',
+                step1: '',
+                step2: '',
+                step3: '',
+                step4: '',
+                step5: '',
+                mainText: ''
+            };
+            return initial;
+        }
+
+        function saveStorageData(data) {
+            localStorage.setItem('passcraft_pro_schools', JSON.stringify(data));
+        }
+
+        // アプリ初期化
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        function initApp() {
+            const data = getStorageData();
+            refreshSchoolSelect(data);
+            loadSchoolData(currentSchoolId);
+        }
+
+        function refreshSchoolSelect(data) {
+            const select = document.getElementById('schoolSelect');
+            select.innerHTML = '';
+            Object.values(data).forEach(school => {
+                const opt = document.createElement('option');
+                opt.value = school.id;
+                opt.textContent = `${school.univName || '未定大学'} (${school.facultyName || '学部未設定'})`;
+                select.appendChild(opt);
+            });
+            select.value = currentSchoolId;
+        }
+
+        // 志望校データの読み込み
+        function loadSchoolData(schoolId) {
+            const data = getStorageData();
+            const school = data[schoolId];
+            if (!school) return;
+
+            currentSchoolId = schoolId;
+            document.getElementById('univName').value = school.univName || '';
+            document.getElementById('facultyName').value = school.facultyName || '';
+            document.getElementById('admissionType').value = school.admissionType || '';
+            document.getElementById('targetCountInput').value = school.targetChar || 800;
+
+            activePattern = school.logicPattern || 'problem_solving';
+            const radios = document.getElementsByName('logicPattern');
+            radios.forEach(r => {
+                if (r.value === activePattern) r.checked = true;
+            });
+
+            updateStepLabelsAndDescs(activePattern);
+
+            document.getElementById('step1_input').value = school.step1 || '';
+            document.getElementById('step2_input').value = school.step2 || '';
+            document.getElementById('step3_input').value = school.step3 || '';
+            document.getElementById('step4_input').value = school.step4 || '';
+            document.getElementById('step5_input').value = school.step5 || '';
+
+            document.getElementById('mainEssayText').value = school.mainText || '';
+
+            updateHeaderTitle();
+            updateLogicMonitor();
+            onEssayTextChange();
+        }
+
+        // フレームワーク切替
+        function switchLogicPattern(patternKey) {
+            activePattern = patternKey;
+            updateStepLabelsAndDescs(patternKey);
+            autoSaveDraft();
+            showToast('論理フレームワークを変更しました');
+        }
+
+        function updateStepLabelsAndDescs(patternKey) {
+            const config = LOGIC_PATTERNS[patternKey];
+            if (!config) return;
+
+            for (let i = 1; i <= 5; i++) {
+                const label = document.getElementById(`label-step${i}`);
+                const desc = document.getElementById(`desc-step${i}`);
+                if (label) label.textContent = config.labels[i - 1];
+                if (desc) desc.textContent = config.descs[i - 1];
+            }
+        }
+
+        function updateHeaderTitle() {
+            const univ = document.getElementById('univName').value || '未定大学';
+            const faculty = document.getElementById('facultyName').value || '';
+            document.getElementById('wizardSchoolTitle').textContent = `${univ} ${faculty}`;
+        }
+
+        function updateBasicInfo() {
+            updateHeaderTitle();
+            autoSaveDraft();
+
+            const data = getStorageData();
+            if (data[currentSchoolId]) {
+                data[currentSchoolId].univName = document.getElementById('univName').value;
+                data[currentSchoolId].facultyName = document.getElementById('facultyName').value;
+                data[currentSchoolId].admissionType = document.getElementById('admissionType').value;
+                saveStorageData(data);
+                refreshSchoolSelect(data);
+            }
+        }
+
+        function updateTargetCount(val) {
+            const num = parseInt(val) || 800;
+            document.getElementById('targetCharDisplay').textContent = num;
+            autoSaveDraft();
+            onEssayTextChange();
+        }
+
+        // テンプレート挿入
+        function insertTemplate(stepKey) {
+            const targetArea = document.getElementById(`${stepKey}_input`);
+            const pattern = LOGIC_PATTERNS[activePattern];
+            if (targetArea && pattern && pattern.templates[stepKey]) {
+                if (targetArea.value && !confirm('入力済みの内容にサンプル文を上書き/追加しますか？')) {
+                    return;
+                }
+                targetArea.value = (targetArea.value ? targetArea.value + '\n' : '') + pattern.templates[stepKey];
+                autoSaveDraft();
+                showToast('論理サンプルの例文を挿入しました');
+            }
+        }
+
+        // 下書き自動保存
+        function autoSaveDraft() {
+            const data = getStorageData();
+            if (!data[currentSchoolId]) return;
+
+            data[currentSchoolId].univName = document.getElementById('univName').value;
+            data[currentSchoolId].facultyName = document.getElementById('facultyName').value;
+            data[currentSchoolId].admissionType = document.getElementById('admissionType').value;
+            data[currentSchoolId].targetChar = parseInt(document.getElementById('targetCountInput').value) || 800;
+            data[currentSchoolId].logicPattern = activePattern;
+
+            data[currentSchoolId].step1 = document.getElementById('step1_input').value;
+            data[currentSchoolId].step2 = document.getElementById('step2_input').value;
+            data[currentSchoolId].step3 = document.getElementById('step3_input').value;
+            data[currentSchoolId].step4 = document.getElementById('step4_input').value;
+            data[currentSchoolId].step5 = document.getElementById('step5_input').value;
+
+            data[currentSchoolId].mainText = document.getElementById('mainEssayText').value;
+
+            saveStorageData(data);
+            updateLogicMonitor();
+        }
+
+        function saveCurrentData(showNotification = true) {
+            autoSaveDraft();
+            if (showNotification) showToast('データを保存しました');
+        }
+
+        function updateLogicMonitor() {
+            const s1 = document.getElementById('step1_input').value.trim();
+            const s2 = document.getElementById('step2_input').value.trim();
+            const s3 = document.getElementById('step3_input').value.trim();
+            const s4 = document.getElementById('step4_input').value.trim();
+            const s5 = document.getElementById('step5_input').value.trim();
+
+            let score = 0;
+            if (s1.length > 15) score += 20;
+            if (s2.length > 20) score += 20;
+            if (s3.length > 20) score += 25; // 貴学ならでは（重要）
+            if (s4.length > 20) score += 15;
+            if (s5.length > 15) score += 20;
+
+            document.getElementById('logicPercentText').textContent = `${score}%`;
+            document.getElementById('logicProgressBar').style.width = `${score}%`;
+
+            const badge = document.getElementById('logicScoreBadge');
+            if (score < 40) {
+                badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
+                badge.textContent = "要入力";
+            } else if (score < 80) {
+                badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800";
+                badge.textContent = "構成中";
+            } else {
+                badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+                badge.textContent = "論理完成";
+            }
+
+            // 連鎖状態の可視化
+            const c1 = document.getElementById('chain-past-present');
+            const c2 = document.getElementById('chain-present-future');
+            const c3 = document.getElementById('chain-why-this');
+
+            if (s2.length > 15 && s3.length > 15) {
+                c1.className = "p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 flex items-start space-x-2";
+                document.getElementById('chain1-status').innerHTML = "<span class='text-emerald-700 font-medium'>✓ 契機と貴学環境が論理接続されています</span>";
+            } else {
+                c1.className = "p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start space-x-2";
+                document.getElementById('chain1-status').textContent = "過去の問題意識を解決できる環境が貴学にあるか？";
+            }
+
+            if (s3.length > 15 && s5.length > 15) {
+                c2.className = "p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 flex items-start space-x-2";
+                document.getElementById('chain2-status').innerHTML = "<span class='text-emerald-700 font-medium'>✓ 大学での学びと将来の夢が連動しています</span>";
+            } else {
+                c2.className = "p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start space-x-2";
+                document.getElementById('chain2-status').textContent = "大学での研究が卒業後の夢に直結しているか？";
+            }
+
+            const univKeywords = ['教授', 'ゼミ', '講義', 'カリキュラム', 'プログラム', '研究室', '理念', 'アドミッション'];
+            const hasUnivKeyword = univKeywords.some(kw => s3.includes(kw));
+
+            if (s3.length > 25 && hasUnivKeyword) {
+                c3.className = "p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/60 flex items-start space-x-2";
+                document.getElementById('chain3-status').innerHTML = "<span class='text-indigo-700 font-medium'>★ 固有キーワード（教授/ゼミ等）が含まれ独自性高</span>";
+            } else {
+                c3.className = "p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start space-x-2";
+                document.getElementById('chain3-status').textContent = "「他大学でも言えること」になっていないか？（ゼミ・教授名を推奨）";
+            }
+        }
+
+        // ノートから論理文章の自動生成
+        function generateCombinedText() {
+            const univ = document.getElementById('univName').value || '貴学';
+            const faculty = document.getElementById('facultyName').value || '';
+
+            const s1 = document.getElementById('step1_input').value.trim();
+            const s2 = document.getElementById('step2_input').value.trim();
+            const s3 = document.getElementById('step3_input').value.trim();
+            const s4 = document.getElementById('step4_input').value.trim();
+            const s5 = document.getElementById('step5_input').value.trim();
+
+            if (!s1 && !s2 && !s3 && !s4 && !s5) {
+                alert('構成ノートに十分な情報がありません。各ステップを入力してください。');
+                return;
+            }
+
+            let result = "";
+
+            // PREP論理構築（冒頭に結論）
+            if (s1) {
+                result += `${s1}\n\n`;
+            } else {
+                result += `私は${univ}${faculty}での学びを通じて、将来の目標を実現したく志望いたしました。\n\n`;
+            }
+
+            if (s2) {
+                result += `この志望に至った背景には、${s2}\n\n`;
+            }
+
+            if (s3) {
+                result += `数ある大学の中で特に${univ}を熱望する理由は、${s3}\n\n`;
+            }
+
+            if (s4) {
+                result += `貴学入学後は、${s4}\n\n`;
+            }
+
+            if (s5) {
+                result += `卒業後は、${s5}`;
+            }
+
+            document.getElementById('mainEssayText').value = result;
+            autoSaveDraft();
+            onEssayTextChange();
+            
+            switchTab('editor');
+            runLogicalInspection();
+            showToast('論理的な一連の文章を構築しました！');
+        }
+
+        // エディタテキスト変更イベント
+        function onEssayTextChange() {
+            const text = document.getElementById('mainEssayText').value;
+            const charCount = text.length; 
+            const targetCount = parseInt(document.getElementById('targetCountInput').value) || 800;
+
+            document.getElementById('charCount').textContent = charCount;
+            document.getElementById('genkoSheets').textContent = `約 ${(charCount / 400).toFixed(1)} 枚`;
+
+            const ratioText = Math.round((charCount / targetCount) * 100);
+            const bar = document.getElementById('charProgressBar');
+            bar.style.width = `${Math.min(ratioText, 100)}%`;
+            document.getElementById('charRatioDisplay').textContent = `${ratioText}%`;
+
+            const statusLabel = document.getElementById('charProgressStatus');
+            if (ratioText < 75) {
+                bar.className = "bg-amber-500 h-3 rounded-full transition-all duration-300";
+                statusLabel.textContent = "文字数がやや少ないです (80%以上を推奨)";
+            } else if (ratioText >= 75 && ratioText <= 105) {
+                bar.className = "bg-emerald-500 h-3 rounded-full transition-all duration-300";
+                statusLabel.textContent = "適切な目標文字数です";
+            } else {
+                bar.className = "bg-rose-500 h-3 rounded-full transition-all duration-300";
+                statusLabel.textContent = "文字数オーバーの可能性があります";
+            }
+
+            // プレビュー同期
+            const univ = document.getElementById('univName').value || '〇〇大学';
+            const faculty = document.getElementById('facultyName').value || '〇〇学部';
+            const admission = document.getElementById('admissionType').value || '';
+
+            document.getElementById('prevSchoolInfo').textContent = `${univ} ${faculty} (${admission})`;
+            document.getElementById('horizontalPreviewContent').textContent = text || '（本文が空です）';
+            document.getElementById('verticalPreviewContent').textContent = text || '（本文が空です）';
+
+            document.getElementById('printUnivTitle').textContent = `${univ} ${faculty} 志望理由書`;
+            document.getElementById('printMetaInfo').textContent = `目標文字数: ${targetCount}字 / 現在: ${charCount}字`;
+            document.getElementById('printBody').textContent = text;
+
+            autoSaveDraft();
+        }
+
+        // 表示モード切替
+        function setPreviewMode(mode) {
+            previewMode = mode;
+            const editCont = document.getElementById('view-edit-container');
+            const horizCont = document.getElementById('view-horizontal-container');
+            const vertCont = document.getElementById('view-vertical-container');
+
+            const btnEdit = document.getElementById('btn-mode-edit');
+            const btnHoriz = document.getElementById('btn-mode-horizontal');
+            const btnVert = document.getElementById('btn-mode-vertical');
+
+            [btnEdit, btnHoriz, btnVert].forEach(btn => {
+                btn.className = "px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition";
+            });
+
+            editCont.classList.add('hidden');
+            horizCont.classList.add('hidden');
+            vertCont.classList.add('hidden');
+
+            if (mode === 'edit') {
+                editCont.classList.remove('hidden');
+                btnEdit.className = "px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-800 shadow-sm transition";
+            } else if (mode === 'horizontal') {
+                horizCont.classList.remove('hidden');
+                btnHoriz.className = "px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-800 shadow-sm transition";
+            } else if (mode === 'vertical') {
+                vertCont.classList.remove('hidden');
+                btnVert.className = "px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-800 shadow-sm transition";
+            }
+        }
+
+        async function runLogicalInspection() {
+            const text = document.getElementById('mainEssayText').value;
+            const univ = document.getElementById('univName').value || '志望大学';
+            const faculty = document.getElementById('facultyName').value || '学部';
+            const resultsContainer = document.getElementById('inspectionResults');
+
+            if (!text.trim()) {
+                resultsContainer.innerHTML = '<div class="p-3 bg-amber-50 text-amber-800 rounded-lg">本文を入力してから診断を実行してください。</div>';
+                return;
+            }
+
+            // 1. まず基本的なローカル・ルールベースチェックを実施
+            const basicWarnings = getRuleBasedWarnings(text);
+
+            // ローディング表示
+            resultsContainer.innerHTML = `
+                <div class="p-4 bg-indigo-50 border border-indigo-100 rounded-xl text-indigo-900 space-y-2">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-base"></i>
+                        <span class="font-bold">AI論理構成診断を実行中...</span>
+                    </div>
+                    <p class="text-[11px] text-indigo-700">文章の論理的整合性、飛躍の有無、本学選択の必然性を分析しています。</p>
+                </div>
+            `;
+
+            // 2. Gemini API によるAI論理深層診断
+            try {
+                const aiResult = await fetchAILogicAnalysis(text, univ, faculty);
+                renderInspectionResults(basicWarnings, aiResult);
+            } catch (err) {
+                console.error("AI Logic Inspection Error:", err);
+                // エラー時はローカル結果のみ表示
+                renderInspectionResults(basicWarnings, null);
+            }
+        }
+
+        function getRuleBasedWarnings(text) {
+            const warnings = [];
+
+            // 表記揺れ
+            const hasDesuMasu = /です|ます|でした|ました/.test(text);
+            const hasDaDeAru = /である|だ。|である。|であった/.test(text);
+
+            if (hasDesuMasu && hasDaDeAru) {
+                warnings.push({
+                    type: 'error',
+                    title: '文末の表記揺れ（です・ます / だ・である）',
+                    msg: '「です・ます」と「だ・である」が混在しています。どちらか一方に統一してください。'
+                });
+            }
+
+            // 長文チェック
+            const sentences = text.split(/[。！？\n]/).filter(s => s.trim().length > 0);
+            const longSentences = sentences.filter(s => s.length > 90);
+
+            if (longSentences.length > 0) {
+                warnings.push({
+                    type: 'warning',
+                    title: `一文が長すぎます (${longSentences.length}箇所)`,
+                    msg: '90文字を超える一文があります。「一文一義」を意識して分割すると論理的になります。'
+                });
+            }
+
+            // 逆接の多用
+            const reverseConjunctions = (text.match(/しかし|だが|けれども|ところが/g) || []).length;
+            if (reverseConjunctions >= 3) {
+                warnings.push({
+                    type: 'warning',
+                    title: '逆接の接続詞の多用',
+                    msg: `「しかし」「だが」などの逆接が${reverseConjunctions}回使われています。過剰な逆接は文脈を曖昧にします。`
+                });
+            }
+
+            return warnings;
+        }
+
+        async function fetchAILogicAnalysis(text, univ, faculty, retryCount = 0) {
+            const apiKey = ""; // Canvas環境で自動補完されるキー
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemInstruction = `あなたは大学受験の志望理由書を指導する最高レベルの大学教授・論文指導教員です。
+受講生が提出した志望理由書について、文章の「論理的構成」と「説得力」を厳しくかつ客観的に診断してください。
+
+特に以下の5つの視点から評価・指摘を行ってください：
+1. 【結論の明確さ】冒頭で何を目指し何を学ぶかの結論が明確か
+2. 【因果関係・論理の飛躍】体験（過去）から大学での学び（現在）への繋がりに飛躍や唐突感がないか
+3. 【大学選択の必然性】なぜ「この大学/学部」でなければならないのか（他大学でも言える一般論になっていないか）
+4. 【将来像との一貫性】大学での学びが卒業後の目標や社会貢献に正しく接続しているか
+5. 【段落・論理展開】全体の構成がスムーズで説得力があるか
+
+必ず指定されたJSON構造のみを返してください。`;
+
+            const prompt = `志望校: ${univ} ${faculty}
+志望理由書本文:
+"""
+${text}
+"""`;
+
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            overallLogicScore: { type: "INTEGER" }, // 0〜100
+                            summary: { type: "STRING" },
+                            strengths: {
+                                type: "ARRAY",
+                                items: { type: "STRING" }
+                            },
+                            logicalDefects: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        title: { type: "STRING" },
+                                        category: { type: "STRING" }, // 例: 「論理の飛躍」, 「大学選択の弱さ」, 「結論の不鮮明さ」
+                                        description: { type: "STRING" },
+                                        suggestion: { type: "STRING" }
+                                    },
+                                    required: ["title", "category", "description", "suggestion"]
+                                }
+                            }
+                        },
+                        required: ["overallLogicScore", "summary", "strengths", "logicalDefects"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    if (retryCount < 2) {
+                        await new Promise(r => setTimeout(r, 1000 * (retryCount + 1)));
+                        return fetchAILogicAnalysis(text, univ, faculty, retryCount + 1);
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error("Empty response from AI");
+
+                return JSON.parse(jsonText);
+            } catch (err) {
+                if (retryCount < 2) {
+                    await new Promise(r => setTimeout(r, 1000 * (retryCount + 1)));
+                    return fetchAILogicAnalysis(text, univ, faculty, retryCount + 1);
+                }
+                throw err;
+            }
+        }
+
+        function renderInspectionResults(basicWarnings, aiResult) {
+            const resultsContainer = document.getElementById('inspectionResults');
+            resultsContainer.innerHTML = '';
+
+            // AI診断結果の描画
+            if (aiResult) {
+                const score = aiResult.overallLogicScore || 70;
+                let scoreColor = "text-emerald-600 bg-emerald-50 border-emerald-200";
+                if (score < 60) scoreColor = "text-rose-600 bg-rose-50 border-rose-200";
+                else if (score < 80) scoreColor = "text-amber-600 bg-amber-50 border-amber-200";
+
+                const aiCard = document.createElement('div');
+                aiCard.className = "space-y-3";
+                aiCard.innerHTML = `
+                    <div class="p-3 border rounded-xl flex items-center justify-between ${scoreColor}">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider block">AI論理スコア</span>
+                            <span class="text-xs font-medium">論理的一貫性と説得力</span>
+                        </div>
+                        <div class="text-2xl font-black">${score}<span class="text-xs font-normal"> /100点</span></div>
+                    </div>
+
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                        <strong class="font-bold text-slate-800 block mb-1"><i class="fa-solid fa-graduation-cap text-brand-600 mr-1"></i> AI教授の総評:</strong>
+                        <p class="text-slate-600 text-[11px] leading-relaxed">${aiResult.summary || ''}</p>
+                    </div>
+                `;
+
+                // 評価の高いポイント
+                if (aiResult.strengths && aiResult.strengths.length > 0) {
+                    const strengthsBox = document.createElement('div');
+                    strengthsBox.className = "p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-lg";
+                    let strengthsHtml = `<strong class="text-emerald-900 font-bold block mb-1"><i class="fa-solid fa-thumbs-up mr-1 text-emerald-600"></i> 論理的評価点:</strong><ul class="list-disc list-inside space-y-0.5 text-emerald-800 text-[11px]">`;
+                    aiResult.strengths.forEach(s => {
+                        strengthsHtml += `<li>${s}</li>`;
+                    });
+                    strengthsHtml += `</ul>`;
+                    strengthsBox.innerHTML = strengthsHtml;
+                    aiCard.appendChild(strengthsBox);
+                }
+
+                // 論理的欠陥・改善指導事項
+                if (aiResult.logicalDefects && aiResult.logicalDefects.length > 0) {
+                    const defectsTitle = document.createElement('div');
+                    defectsTitle.className = "font-bold text-slate-800 flex items-center pt-1";
+                    defectsTitle.innerHTML = `<i class="fa-solid fa-list-check text-rose-500 mr-1.5"></i> 論理構成の改善指摘 (${aiResult.logicalDefects.length}件):`;
+                    aiCard.appendChild(defectsTitle);
+
+                    aiResult.logicalDefects.forEach((defect, idx) => {
+                        const dBox = document.createElement('div');
+                        dBox.className = "p-3 bg-rose-50/60 border border-rose-200 rounded-lg space-y-1.5";
+                        dBox.innerHTML = `
+                            <div class="flex items-center justify-between">
+                                <strong class="font-bold text-rose-900 text-xs">${idx + 1}. ${defect.title}</strong>
+                                <span class="bg-rose-200/80 text-rose-800 text-[10px] font-bold px-1.5 py-0.5 rounded">${defect.category}</span>
+                            </div>
+                            <p class="text-slate-700 text-[11px] leading-relaxed">${defect.description}</p>
+                            <div class="p-2 bg-white rounded border border-rose-100 text-[11px] text-slate-800">
+                                <strong class="text-brand-700 block font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i> 推敲アドバイス・修正案:</strong>
+                                ${defect.suggestion}
+                            </div>
+                        `;
+                        aiCard.appendChild(dBox);
+                    });
+                } else {
+                    const noDefects = document.createElement('div');
+                    noDefects.className = "p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 font-medium text-center";
+                    noDefects.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> 論理的な欠陥は見つかりませんでした！素晴らしい構成です。`;
+                    aiCard.appendChild(noDefects);
+                }
+
+                resultsContainer.appendChild(aiCard);
+            }
+
+            // ルールベースの警告があれば併せて表示
+            if (basicWarnings.length > 0) {
+                const basicTitle = document.createElement('div');
+                basicTitle.className = "font-bold text-slate-800 flex items-center pt-2 border-t border-slate-100";
+                basicTitle.innerHTML = `<i class="fa-solid fa-spell-check text-amber-500 mr-1.5"></i> 文体・形式ルールチェック:`;
+                resultsContainer.appendChild(basicTitle);
+
+                basicWarnings.forEach(w => {
+                    const color = w.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-800';
+                    const icon = w.type === 'error' ? 'fa-triangle-exclamation text-rose-600' : 'fa-circle-exclamation text-amber-600';
+
+                    const item = document.createElement('div');
+                    item.className = `p-2.5 border rounded-lg ${color}`;
+                    item.innerHTML = `
+                        <strong class="font-bold flex items-center mb-0.5">
+                            <i class="fa-solid ${icon} mr-1.5"></i> ${w.title}
+                        </strong>
+                        <p class="text-[11px] leading-relaxed">${w.msg}</p>
+                    `;
+                    resultsContainer.appendChild(item);
+                });
+            }
+        }
+
+        // タブ切替
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-brand-600', 'text-brand-600');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+
+            const targetContent = document.getElementById(`content-${tabName}`);
+            const targetTabBtn = document.getElementById(`tab-${tabName}`);
+
+            if (targetContent) targetContent.classList.remove('hidden');
+            if (targetTabBtn) {
+                targetTabBtn.classList.remove('border-transparent', 'text-slate-500');
+                targetTabBtn.classList.add('border-brand-600', 'text-brand-600');
+            }
+        }
+
+        function switchSchool() {
+            const select = document.getElementById('schoolSelect');
+            const newId = select.value;
+            saveCurrentData(false);
+            loadSchoolData(newId);
+        }
+
+        function openSchoolModal() {
+            document.getElementById('schoolModal').classList.remove('hidden');
+        }
+
+        function closeSchoolModal() {
+            document.getElementById('schoolModal').classList.add('hidden');
+            document.getElementById('modalUnivName').value = '';
+            document.getElementById('modalFacultyName').value = '';
+        }
+
+        function addNewSchool() {
+            const name = document.getElementById('modalUnivName').value.trim();
+            const faculty = document.getElementById('modalFacultyName').value.trim();
+            const targetChar = parseInt(document.getElementById('modalTargetChar').value) || 800;
+
+            if (!name) {
+                alert('大学名を入力してください');
+                return;
+            }
+
+            const data = getStorageData();
+            const newId = 'school_' + Date.now();
+
+            data[newId] = {
+                id: newId,
+                univName: name,
+                facultyName: faculty,
+                admissionType: '総合型選抜',
+                targetChar: targetChar,
+                logicPattern: 'problem_solving',
+                step1: '',
+                step2: '',
+                step3: '',
+                step4: '',
+                step5: '',
+                mainText: ''
+            };
+
+            saveStorageData(data);
+            currentSchoolId = newId;
+            refreshSchoolSelect(data);
+            loadSchoolData(newId);
+            closeSchoolModal();
+            showToast('新しい志望校を追加しました');
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('mainEssayText').value;
+            if (!text) {
+                alert('コピーする文章がありません');
+                return;
+            }
+
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = text;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+
+            showToast('文章をクリップボードにコピーしました！');
+        }
+
+        function downloadAsTxt() {
+            const text = document.getElementById('mainEssayText').value;
+            const univ = document.getElementById('univName').value || '志望理由書';
+            if (!text) {
+                alert('ダウンロードする文章がありません');
+                return;
+            }
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${univ}_志望理由書.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+
+            showToast('ファイルをダウンロードしました');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
