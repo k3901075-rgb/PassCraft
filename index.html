@@ -1328,22 +1328,96 @@
         }
 
         // ==========================================
+        // 文体・形式ルールチェッカー (即時判定)
+        // ==========================================
+        function getRuleBasedWarnings(text) {
+            const warnings = [];
+            if (!text || !text.trim()) return warnings;
+
+            // 1. 文末の表記揺れ (です・ます vs だ・である)
+            const hasDesuMasu = /です|ます|でした|ました/.test(text);
+            const hasDaDeAru = /である|だ。|である。|であった|だった|ではない/.test(text);
+
+            if (hasDesuMasu && hasDaDeAru) {
+                warnings.push({
+                    type: 'error',
+                    title: '文末の表記揺れ（です・ます / だ・である）',
+                    msg: '「です・ます調（敬体）」と「だ・である調（常体）」が文章内で混在しています。どちらか一方に統一してください（志望理由書では「です・ます」「だ・である」どちらも許容されますが混在は厳禁です）。'
+                });
+            }
+
+            // 2. 一文の長さチェック (90字超え)
+            const sentences = text.split(/[。！？\n]/).map(s => s.trim()).filter(s => s.length > 0);
+            const longSentences = sentences.filter(s => s.length > 90);
+
+            if (longSentences.length > 0) {
+                warnings.push({
+                    type: 'warning',
+                    title: `一文が長すぎます (${longSentences.length}箇所)`,
+                    msg: `90文字を超える長い一文があります（最大: ${Math.max(...longSentences.map(s => s.length))}文字）。一文一義（一つの文に一つのメッセージ）を意識して2文に分割すると論理が明確になります。`
+                });
+            }
+
+            // 3. 逆接接続詞の多用
+            const reverseMatches = text.match(/しかし|だが|けれども|ところが|とはいえ/g) || [];
+            if (reverseMatches.length >= 3) {
+                warnings.push({
+                    type: 'warning',
+                    title: `逆接の接続詞の多用 (${reverseMatches.length}回)`,
+                    msg: '「しかし」「だが」等の逆接表現が多用されています。過剰な逆接は文脈の主張を曖昧にし、読み手に迷いを与えます。'
+                });
+            }
+
+            // 4. 同じ語尾の3連続
+            let consecutiveCount = 1;
+            let lastEnding = "";
+            let hasConsecutiveEndings = false;
+            sentences.forEach(s => {
+                const ending = s.slice(-3);
+                if (ending && ending === lastEnding) {
+                    consecutiveCount++;
+                    if (consecutiveCount >= 3) hasConsecutiveEndings = true;
+                } else {
+                    consecutiveCount = 1;
+                    lastEnding = ending;
+                }
+            });
+
+            if (hasConsecutiveEndings) {
+                warnings.push({
+                    type: 'warning',
+                    title: '同一の語尾の連続（単調なリズム）',
+                    msg: '同じ文末表現（例：「〜ました。」の3連続）が続いています。体言止めや複文を活用して文章のリズムに変化をつけましょう。'
+                });
+            }
+
+            return warnings;
+        }
+
+        // 最新の指摘リスト保持用グローバル変数
+        window.currentInspectionDefects = [];
+
+        // ==========================================
         // AI論理構成深層診断 メインコントローラ
         // ==========================================
         async function runLogicalInspection() {
-            const text = document.getElementById('mainEssayText').value;
-            const univ = document.getElementById('univName').value || '志望大学';
-            const faculty = document.getElementById('facultyName').value || '志望学部';
-            const admission = document.getElementById('admissionType').value || '総合型/学校推薦型選抜';
-            const targetCount = parseInt(document.getElementById('targetCountInput').value) || 800;
-            const pattern = currentData.logicPattern || 'problem_solving';
+            const text = (document.getElementById('mainEssayText')?.value || '').trim();
+            const univ = document.getElementById('univName')?.value || '志望大学';
+            const faculty = document.getElementById('facultyName')?.value || '志望学部';
+            const admission = document.getElementById('admissionType')?.value || '総合型/学校推薦型選抜';
+            const targetCount = parseInt(document.getElementById('targetCountInput')?.value) || 800;
+            const pattern = activePattern || 'problem_solving';
             const resultsContainer = document.getElementById('inspectionResults');
 
-            if (!text.trim()) {
+            if (!resultsContainer) return;
+
+            if (!text) {
                 resultsContainer.innerHTML = `
-                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
-                        <strong class="font-bold block mb-1 flex items-center"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-600"></i> 本文が入力されていません</strong>
-                        推敲エディタに志望理由書の本文を入力、または「ロジック構築」タブから自動構築してから診断を実行してください。
+                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs space-y-1">
+                        <strong class="font-bold block flex items-center"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-600"></i> 本文が入力されていません</strong>
+                        <p class="text-[11px] text-amber-800">
+                            推敲エディタに志望理由書の本文を入力するか、「ロジック構築」タブで構成ノートを作成して「論理文章を自動構築」を実行してください。
+                        </p>
                     </div>
                 `;
                 return;
@@ -1398,20 +1472,26 @@
             let aiResult = null;
             let usedEngine = "local";
 
-            if (apiKey) {
-                try {
-                    aiResult = await fetchAILogicAnalysis(text, contextData, apiKey, modelName);
-                    usedEngine = modelName;
-                } catch (err) {
-                    console.warn("Gemini API call failed, falling back to built-in local NLP engine:", err);
+            try {
+                if (apiKey) {
+                    try {
+                        aiResult = await fetchAILogicAnalysis(text, contextData, apiKey, modelName);
+                        usedEngine = modelName;
+                    } catch (err) {
+                        console.warn("Gemini API call failed, falling back to built-in local NLP engine:", err);
+                        aiResult = analyzeLogicLocally(text, contextData);
+                        usedEngine = "local_fallback";
+                    }
+                } else {
+                    // APIキー未設定時は高精度な内蔵ローカルエンジンを直接実行（心地よいUI演出）
+                    await new Promise(r => setTimeout(r, 450));
                     aiResult = analyzeLogicLocally(text, contextData);
-                    usedEngine = "local_fallback";
+                    usedEngine = "local";
                 }
-            } else {
-                // APIキー未設定時は高精度な内蔵ローカルエンジンを直接実行（わずかな遅延を挟んで心地よいUI演出）
-                await new Promise(r => setTimeout(r, 600));
+            } catch (err) {
+                console.error("Critical inspection error:", err);
                 aiResult = analyzeLogicLocally(text, contextData);
-                usedEngine = "local";
+                usedEngine = "local_rescue";
             }
 
             renderInspectionResults(basicWarnings, aiResult, usedEngine);
@@ -1541,7 +1621,7 @@ ${text}
             const charCount = text.replace(/\s+/g, '').length;
             const target = ctx.targetCount || 800;
             const univ = ctx.univ && ctx.univ !== '志望大学' ? ctx.univ : '';
-            const faculty = ctx.faculty && ctx.faculty !== '学部' ? ctx.faculty : '';
+            const faculty = ctx.faculty && ctx.faculty !== '志望学部' && ctx.faculty !== '学部' ? ctx.faculty : '';
 
             // 1. 各軸のスコア計算 (0〜100)
             let scoreClarity = 70;
@@ -1559,7 +1639,7 @@ ${text}
             const hasOpeningThesis = /志望(いたしました|しました|いたします|します)|学ぶため|目指すため|研究するため|専攻したく/.test(firstPart);
             if (hasOpeningThesis) {
                 scoreClarity += 22;
-                strengths.push("冒頭部において、志望動機・目的が明確に宣言されており、結論ファースト（PREP法）の好印象な構成です。");
+                strengths.push("冒頭部において志望動機・目的が明確に宣言されており、結論ファースト（PREP法）の好印象な構成です。");
             } else {
                 scoreClarity -= 20;
                 defects.push({
@@ -1739,6 +1819,7 @@ ${text}
         // ==========================================
         function renderInspectionResults(basicWarnings, aiResult, engineType = "local") {
             const resultsContainer = document.getElementById('inspectionResults');
+            if (!resultsContainer) return;
             resultsContainer.innerHTML = '';
 
             if (!aiResult) {
@@ -1755,6 +1836,9 @@ ${text}
             const rubrics = aiResult.rubrics || { clarity: 70, causality: 70, specificity: 65, curriculum: 70, futureVision: 70, flowStructure: 70 };
             const defects = aiResult.logicalDefects || [];
             const strengths = aiResult.strengths || [];
+
+            // グローバルに指摘リストを保存（安全なアクション用）
+            window.currentInspectionDefects = defects;
 
             // ランク別カラー設定
             let rankBadgeColor = "bg-indigo-600 text-white";
@@ -1879,7 +1963,6 @@ ${text}
                     
                     const beforeText = defect.beforeExample || defect.quotedText || '';
                     const afterText = defect.afterExample || defect.suggestion || '';
-                    const escapedAfterText = afterText.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
                     dBox.innerHTML = `
                         <div class="flex items-start justify-between gap-2">
@@ -1893,13 +1976,13 @@ ${text}
                         ${defect.quotedText && defect.quotedText !== '本文全体' ? `
                             <div class="text-[11px] bg-white/90 p-2 rounded border border-slate-200 text-slate-600 italic">
                                 <span class="font-bold text-[10px] text-slate-400 not-italic block mb-0.5">該当箇所:</span>
-                                "${defect.quotedText}"
+                                "${escapeHtml(defect.quotedText)}"
                             </div>
                         ` : ''}
 
                         <p class="text-slate-700 text-[11px] leading-relaxed">
                             <strong class="text-slate-900 block font-bold text-[10px] text-slate-500 mb-0.5"><i class="fa-solid fa-comment-dots text-indigo-500 mr-1"></i> 教授のツッコミ・指摘理由:</strong>
-                            ${defect.professorCritique || defect.description || ''}
+                            ${escapeHtml(defect.professorCritique || defect.description || '')}
                         </p>
 
                         <!-- Before / After 比較 -->
@@ -1908,7 +1991,7 @@ ${text}
                                 <div class="space-y-0.5">
                                     <span class="text-[10px] font-bold text-rose-600 flex items-center"><i class="fa-solid fa-xmark mr-1"></i> 改善前の例:</span>
                                     <div class="p-1.5 bg-rose-50 text-rose-900 rounded border border-rose-100 line-through opacity-80 text-[10px]">
-                                        ${beforeText}
+                                        ${escapeHtml(beforeText)}
                                     </div>
                                 </div>
                             ` : ''}
@@ -1916,16 +1999,16 @@ ${text}
                             <div class="space-y-0.5">
                                 <span class="text-[10px] font-bold text-emerald-700 flex items-center"><i class="fa-solid fa-check mr-1"></i> 洗練された書き換え案:</span>
                                 <div class="p-2 bg-emerald-50/90 text-emerald-950 rounded border border-emerald-200 font-medium leading-relaxed">
-                                    ${afterText}
+                                    ${escapeHtml(afterText)}
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex items-center justify-end space-x-2 pt-1">
-                            <button onclick="copyToClipboardText('${escapedAfterText}')" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded text-[10px] font-bold transition flex items-center">
+                            <button onclick="copyDefectAfterText(${idx})" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded text-[10px] font-bold transition flex items-center">
                                 <i class="fa-solid fa-copy mr-1 text-[9px]"></i> 改善案をコピー
                             </button>
-                            <button onclick="insertImprovementToEditor('${escapedAfterText}')" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white rounded text-[10px] font-bold transition flex items-center shadow-2xs">
+                            <button onclick="insertDefectAfterText(${idx})" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white rounded text-[10px] font-bold transition flex items-center shadow-2xs">
                                 <i class="fa-solid fa-arrow-down-to-bracket mr-1 text-[9px]"></i> エディタ末尾に挿入
                             </button>
                         </div>
@@ -1956,7 +2039,7 @@ ${text}
                         <i class="fa-solid fa-circle-check text-emerald-600 text-xs mt-0.5 shrink-0"></i>
                         <div class="leading-relaxed">
                             <strong class="font-bold block text-emerald-900 mb-0.5">評価ポイント ${idx + 1}</strong>
-                            ${s}
+                            ${escapeHtml(s)}
                         </div>
                     `;
                     strengthsContainer.appendChild(sBox);
@@ -1979,9 +2062,9 @@ ${text}
                     item.className = `p-3 border rounded-xl ${color} space-y-1 text-[11px]`;
                     item.innerHTML = `
                         <strong class="font-bold flex items-center text-xs">
-                            <i class="fa-solid ${icon} mr-1.5"></i> ${w.title}
+                            <i class="fa-solid ${icon} mr-1.5"></i> ${escapeHtml(w.title)}
                         </strong>
-                        <p class="leading-relaxed opacity-90">${w.msg}</p>
+                        <p class="leading-relaxed opacity-90">${escapeHtml(w.msg)}</p>
                     `;
                     rulesContainer.appendChild(item);
                 });
@@ -1996,6 +2079,30 @@ ${text}
 
             wrapper.appendChild(tabContentContainer);
             resultsContainer.appendChild(wrapper);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function copyDefectAfterText(idx) {
+            const defect = (window.currentInspectionDefects || [])[idx];
+            if (!defect) return;
+            const text = defect.afterExample || defect.suggestion || '';
+            copyToClipboardText(text);
+        }
+
+        function insertDefectAfterText(idx) {
+            const defect = (window.currentInspectionDefects || [])[idx];
+            if (!defect) return;
+            const text = defect.afterExample || defect.suggestion || '';
+            insertImprovementToEditor(text);
         }
 
         function renderRubricBar(title, score) {
@@ -2050,6 +2157,7 @@ ${text}
         function insertImprovementToEditor(text) {
             if (!text) return;
             const editor = document.getElementById('mainEssayText');
+            if (!editor) return;
             const currentVal = editor.value;
             editor.value = currentVal ? currentVal + "\n\n" + text : text;
             onEssayTextChange();
