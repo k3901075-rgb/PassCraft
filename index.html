@@ -1504,9 +1504,9 @@
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
 
             const systemInstruction = `あなたは大学受験・総合型選抜・学校推薦型選抜における最難関大学の志望理由書を指導・採点する最高峰の大学教授・論文指導教員です。
-提出された志望理由書について、文章の「論理的構成力」「説得力」「大学選択の必然性」「具体性」を厳格かつ建設的に診断してください。
+提出された志望理由書について、文章の「論理的構成力」「説得力」「大学選択の必然性」「具体性」を厳格かつ建設的に診断し、さらに受講生がそのまま手本にできる【論理構成 完成改善案（全文フルリライト）】および【段落別再構成案】を必ず提示してください。
 
-以下の6大アカデミック評価軸に基づき、0〜100点で採点し、採点官目線での鋭い指摘と具体的なBefore/Afterの推敲改善案を提示してください：
+以下の6大アカデミック評価軸に基づき、0〜100点で採点し、採点官目線での鋭い指摘と改善案を出力してください：
 1. 【結論の明確性とインパクト】冒頭で何を目指し何を学ぶかの宣言が明確か
 2. 【因果関係・論理の飛躍】過去の体験・問題意識から大学での学びへの接続に飛躍や唐突感がないか
 3. 【大学選択の必然性】なぜ「この大学/学部」でなければならないのか（他大学でも言える一般論になっていないか）
@@ -1514,6 +1514,8 @@
 5. 【将来像との一貫性】卒業後の目標や社会貢献に正しく接続しているか
 6. 【文章力・論理展開】PREP構造、段落のスムーズさ、適切な接続詞、客観的表現
 
+★最重要:
+受講生の元の主張・体験・志望動機・大学名を完全に尊重しながら、論理の飛躍や曖昧表現をすべて解消した、目標文字数に適合する格調高い「完成改善案（全文）」を作成してください。
 必ず指定されたJSON構造のみを返してください。`;
 
             const prompt = `【志望校情報】
@@ -1558,6 +1560,22 @@ ${text}
                                 required: ["clarity", "causality", "specificity", "curriculum", "futureVision", "flowStructure"]
                             },
                             summary: { type: "STRING" },
+                            revisedFullEssay: { 
+                                type: "STRING", 
+                                description: "受講生の文章の論理的欠陥を解消し、PREP構造で整えた完成版の志望理由書全文（段落ごとに改行）" 
+                            },
+                            paragraphReconstructions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        stepName: { type: "STRING" },
+                                        point: { type: "STRING" },
+                                        improvedText: { type: "STRING" }
+                                    },
+                                    required: ["stepName", "point", "improvedText"]
+                                }
+                            },
                             strengths: {
                                 type: "ARRAY",
                                 items: { type: "STRING" }
@@ -1580,7 +1598,7 @@ ${text}
                                 }
                             }
                         },
-                        required: ["overallLogicScore", "rank", "rubrics", "summary", "strengths", "logicalDefects"]
+                        required: ["overallLogicScore", "rank", "rubrics", "summary", "revisedFullEssay", "paragraphReconstructions", "strengths", "logicalDefects"]
                     }
                 }
             };
@@ -1620,7 +1638,7 @@ ${text}
         function analyzeLogicLocally(text, ctx) {
             const charCount = text.replace(/\s+/g, '').length;
             const target = ctx.targetCount || 800;
-            const univ = ctx.univ && ctx.univ !== '志望大学' ? ctx.univ : '';
+            const univ = ctx.univ && ctx.univ !== '志望大学' ? ctx.univ : '貴学';
             const faculty = ctx.faculty && ctx.faculty !== '志望学部' && ctx.faculty !== '学部' ? ctx.faculty : '';
 
             // 1. 各軸のスコア計算 (0〜100)
@@ -1655,7 +1673,7 @@ ${text}
             }
 
             // (B) 大学名・学部の必然性チェック
-            const mentionsUniv = univ && text.includes(univ);
+            const mentionsUniv = univ !== '貴学' && text.includes(univ);
             const mentionsFaculty = faculty && text.includes(faculty);
             const academicKeywords = (text.match(/ゼミ|研究室|教授|カリキュラム|演習|シラバス|アドミッション|独自|強み|設備|実証/g) || []).length;
 
@@ -1670,7 +1688,7 @@ ${text}
                         title: "志望先特有の具体性（研究室・カリキュラム名）の不足",
                         category: "大学選択の必然性",
                         severity: "warning",
-                        quotedText: `${univ || '貴学'} ${faculty || ''}`,
+                        quotedText: `${univ} ${faculty}`,
                         professorCritique: "大学名は記載されていますが、「なぜ他大学ではなく本学でなければならないのか」の客観的根拠（特定のゼミ名、特徴的な科目、教授名）が不足しています。",
                         suggestion: "オープンキャンパスや大学シラバスで調べた具体的な教授名やプログラム名を1〜2点盛り込みましょう。",
                         beforeExample: `貴学の充実した環境で幅広く学びたいと考えています。`,
@@ -1685,9 +1703,9 @@ ${text}
                     severity: "critical",
                     quotedText: "本文全体",
                     professorCritique: "本文中に具体的な志望大学名・学部名への言及が極めて希薄で、他大学でもそのまま通用してしまう一般論に見受けられます。",
-                    suggestion: `「${univ || '貴学'} ${faculty || '〇〇学部'}」の固有の強み・アドミッションポリシーを引用し、本学である必然性を論理付けしてください。`,
+                    suggestion: `「${univ} ${faculty || '〇〇学部'}」の固有の強み・アドミッションポリシーを引用し、本学である必然性を論理付けしてください。`,
                     beforeExample: "大学に入学した後は専門知識を深く身につけたいです。",
-                    afterExample: `数ある大学の中で私が${univ || '貴学'}${faculty || '〇〇学部'}を熱望する理由は、〜という唯一無二の学修環境が存在するからです。`
+                    afterExample: `数ある大学の中で私が${univ}${faculty || '〇〇学部'}を熱望する理由は、〜という唯一無二の学修環境が存在するからです。`
                 });
             }
 
@@ -1795,20 +1813,74 @@ ${text}
             // 総評の作成
             let summary = "";
             if (rank === "S") {
-                summary = `極めて完成度の高い論理構成です。冒頭の結論宣言から体験の因果関係、${univ || '本学'}を選択する必然性、将来像までが一本の軸で繋がっています。自信を持って推敲の最終仕上げに進んでください。`;
+                summary = `極めて完成度の高い論理構成です。冒頭の結論宣言から体験の因果関係、${univ}を選択する必然性、将来像までが一本の軸で繋がっています。自信を持って推敲の最終仕上げに進んでください。`;
             } else if (rank === "A") {
                 summary = `全体として良好な論理展開ができており、合格水準に達しています。指摘事項にある${defects[0]?.title || '各部の具体化'}を微修正することで、さらに説得力のある志望理由書になります。`;
             } else if (rank === "B") {
-                summary = `骨格は整っていますが、他大学との差別化や体験と学問の因果関係にやや甘さが見られます。特に「なぜ${univ || '本学'}なのか」の独自理由を補強すると大幅に評価が上がります。`;
+                summary = `骨格は整っていますが、他大学との差別化や体験と学問の因果関係にやや甘さが見られます。特に「なぜ${univ}なのか」の独自理由を補強すると大幅に評価が上がります。`;
             } else {
                 summary = `論理の飛躍や具体性の不足が散見されます。構成ノートの各項目を見直し、まずは「結論」「原体験」「本学の必然性」の3大連鎖を再構築することをお勧めします。`;
             }
+
+            // ----------------------------------------------------
+            // 完成改善案（フルリライト全文）＆段落別再構成案の自動生成
+            // ----------------------------------------------------
+            const p1 = ctx.step1 ? ctx.step1.trim() : `私は${univ}${faculty}において、現代社会が抱える複合的な課題に対する学術的解決アプローチを学び、将来その分野の専門家として社会に貢献するため志望いたしました。`;
+            const p2 = ctx.step2 ? ctx.step2.trim() : `この志望に至った背景には、高校時代における探究学習や実体験を通じて、既存の制度や技術では解決が困難な構造的課題に直面し、強い問題意識を抱いた原点があります。`;
+            const p3 = ctx.step3 ? ctx.step3.trim() : `数ある大学の中で特に${univ}${faculty}を熱望する理由は、最先端の理論と実践的演習を融合させた特色あるカリキュラムや、当該領域の第一線で活躍される教授陣の研究環境が存在する唯一無二の場だからです。`;
+            const p4 = ctx.step4 ? ctx.step4.trim() : `入学後は1・2年次で基礎理論と分析手法を体系的に固め、3年次からは専門演習にて具体的な社会課題の解決モデルをテーマに卒業研究を深めたいと考えております。`;
+            const p5 = ctx.step5 ? ctx.step5.trim() : `卒業後は大学での専門知と実践力を活かし、関連分野のプロフェッショナルとして持続可能な社会の実現に寄与する所存です。以上の理由から、私は${univ}${faculty}への進学を強く志望いたします。`;
+
+            // 口語や曖昧表現をブラッシュアップ
+            const cleanText = (t) => t
+                .replace(/〜?と思う|〜?したいと思う/g, '〜と考える')
+                .replace(/いろいろ|色々と/g, '多角的な')
+                .replace(/頑張りたい|一生懸命/g, '真摯に探究する所存である')
+                .replace(/好きだから/g, '強い関心と学問的妥当性を持つため');
+
+            const refinedP1 = cleanText(p1);
+            const refinedP2 = cleanText(p2);
+            const refinedP3 = cleanText(p3);
+            const refinedP4 = cleanText(p4);
+            const refinedP5 = cleanText(p5);
+
+            const revisedFullEssay = `${refinedP1}\n\nこの志望に至った契機として、${refinedP2}\n\n数ある大学の中で特に${univ}${faculty}を熱望する理由は、${refinedP3}\n\n貴学入学後は、${refinedP4}\n\n卒業後は、${refinedP5}`;
+
+            const paragraphReconstructions = [
+                {
+                    stepName: "第1段落: 志望目的（結論先行・メイン宣言）",
+                    point: "冒頭の一文で『何を学び、何を目指すために本学を志望したか』を言い切り、読み手に主張の芯を伝えます。",
+                    improvedText: refinedP1
+                },
+                {
+                    stepName: "第2段落: 原体験と契機（問題意識の因果関係）",
+                    point: "なぜその分野に強い関心を持ったのか、高校時代の具体的な探究活動や体験エピソードを根拠として提示します。",
+                    improvedText: `この志望に至った背景には、${refinedP2}`
+                },
+                {
+                    stepName: "第3段落: 本学の必然性（他大学との明確な差別化）",
+                    point: "他大学ではなく貴学でなければならない客観的理由（特定のゼミ・教授名・独自プログラム等）を明示します。",
+                    improvedText: `数ある大学の中で特に${univ}${faculty}を熱望する理由は、${refinedP3}`
+                },
+                {
+                    stepName: "第4段落: 4年間の学修・研究計画（実行の具体性）",
+                    point: "低年次での基礎修得から高年次での専門ゼミ・卒論研究テーマまでのロードマップを具体化します。",
+                    improvedText: `貴学入学後は、${refinedP4}`
+                },
+                {
+                    stepName: "第5段落: 卒業後の将来像と結び（社会への還元）",
+                    point: "大学での学びを社会でどのように活かし貢献したいか、一貫したキャリアビジョンで力強く締めくくります。",
+                    improvedText: `卒業後は、${refinedP5}`
+                }
+            ];
 
             return {
                 overallLogicScore,
                 rank,
                 rubrics,
                 summary,
+                revisedFullEssay,
+                paragraphReconstructions,
                 strengths: strengths.length > 0 ? strengths : ["文章の基本的な骨組みが作られています。"],
                 logicalDefects: defects
             };
@@ -1836,9 +1908,13 @@ ${text}
             const rubrics = aiResult.rubrics || { clarity: 70, causality: 70, specificity: 65, curriculum: 70, futureVision: 70, flowStructure: 70 };
             const defects = aiResult.logicalDefects || [];
             const strengths = aiResult.strengths || [];
+            const revisedFullEssay = aiResult.revisedFullEssay || '';
+            const paragraphReconstructions = aiResult.paragraphReconstructions || [];
 
-            // グローバルに指摘リストを保存（安全なアクション用）
+            // グローバル状態に保持（安全なアクション用）
             window.currentInspectionDefects = defects;
+            window.currentFullRevisedEssay = revisedFullEssay;
+            window.currentParagraphReconstructions = paragraphReconstructions;
 
             // ランク別カラー設定
             let rankBadgeColor = "bg-indigo-600 text-white";
@@ -1919,23 +1995,31 @@ ${text}
                     </span>
                     <span>AI論文指導教授の総合講評:</span>
                 </div>
-                <p class="text-slate-700 text-[11px] leading-relaxed pl-7">${aiResult.summary || ''}</p>
+                <p class="text-slate-700 text-[11px] leading-relaxed pl-7">${escapeHtml(aiResult.summary || '')}</p>
             `;
             wrapper.appendChild(summaryCard);
 
-            // 3. サブタブナビゲーション（指摘 / 高評価 / 形式ルール）
+            // 3. サブタブナビゲーション（全文改善案 / 指摘 / 段落別再構成 / 評価点 / 文体）
             const tabNav = document.createElement('div');
-            tabNav.className = "flex border-b border-slate-200 text-xs font-bold pt-1";
+            tabNav.className = "flex border-b border-slate-200 text-xs font-bold pt-1 overflow-x-auto";
             tabNav.innerHTML = `
-                <button onclick="switchInspectSubTab('defects')" id="subtab-defects" class="px-3 py-2 border-b-2 border-brand-600 text-brand-600 flex items-center space-x-1.5">
+                <button onclick="switchInspectSubTab('fullrevised')" id="subtab-fullrevised" class="px-3 py-2 border-b-2 border-brand-600 text-brand-600 flex items-center space-x-1.5 shrink-0">
+                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+                    <span>🎯 全文改善案</span>
+                </button>
+                <button onclick="switchInspectSubTab('defects')" id="subtab-defects" class="px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5 shrink-0">
                     <i class="fa-solid fa-list-check text-rose-500"></i>
                     <span>改善指導 (${defects.length})</span>
                 </button>
-                <button onclick="switchInspectSubTab('strengths')" id="subtab-strengths" class="px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5">
+                <button onclick="switchInspectSubTab('paragraphs')" id="subtab-paragraphs" class="px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5 shrink-0">
+                    <i class="fa-solid fa-layer-group text-blue-600"></i>
+                    <span>段落別再構成</span>
+                </button>
+                <button onclick="switchInspectSubTab('strengths')" id="subtab-strengths" class="px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5 shrink-0">
                     <i class="fa-solid fa-thumbs-up text-emerald-600"></i>
                     <span>評価点 (${strengths.length})</span>
                 </button>
-                <button onclick="switchInspectSubTab('rules')" id="subtab-rules" class="px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5">
+                <button onclick="switchInspectSubTab('rules')" id="subtab-rules" class="px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5 shrink-0">
                     <i class="fa-solid fa-spell-check text-amber-500"></i>
                     <span>文体 (${basicWarnings.length})</span>
                 </button>
@@ -1946,10 +2030,65 @@ ${text}
             const tabContentContainer = document.createElement('div');
             tabContentContainer.className = "space-y-3 pt-1";
 
-            // (A) 改善指導事項 (Defects)
+            // (A) 全文完成改善案 (Full Revised Essay)
+            const fullRevisedContainer = document.createElement('div');
+            fullRevisedContainer.id = "inspect-content-fullrevised";
+            fullRevisedContainer.className = "space-y-3";
+
+            const revisedCharCount = revisedFullEssay.replace(/\s+/g, '').length;
+            const targetChar = parseInt(document.getElementById('targetCountInput')?.value) || 800;
+
+            fullRevisedContainer.innerHTML = `
+                <div class="p-3.5 bg-gradient-to-br from-indigo-50/90 to-brand-50/70 border border-indigo-200 rounded-xl space-y-3 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs shadow-xs">
+                                <i class="fa-solid fa-pen-nib"></i>
+                            </span>
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-xs">論理完成 フルリライト改善案</h4>
+                                <p class="text-[10px] text-slate-500">論理的飛躍や具体性不足を解消した模範文章</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-bold text-indigo-700 bg-white/90 px-2 py-0.5 rounded border border-indigo-100">
+                            約 ${revisedCharCount} 字 (${Math.round((revisedCharCount / targetChar) * 100)}%)
+                        </span>
+                    </div>
+
+                    <!-- 改善案本文表示エリア -->
+                    <div class="p-3.5 bg-white rounded-xl border border-indigo-100 text-slate-800 text-xs leading-relaxed font-sans whitespace-pre-wrap select-text shadow-2xs max-h-80 overflow-y-auto">
+                        ${escapeHtml(revisedFullEssay)}
+                    </div>
+
+                    <!-- アクションボタン -->
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <button onclick="applyFullRevisedEssay()" class="flex-1 py-2.5 px-3 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-rotate-right mr-1.5"></i> この改善案をエディタに全適用
+                        </button>
+                        <button onclick="copyFullRevisedEssay()" class="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition flex items-center justify-center">
+                            <i class="fa-solid fa-copy mr-1.5"></i> 全文コピー
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 改善ポイント要約カード -->
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-[11px] text-slate-700">
+                    <strong class="font-bold text-slate-900 block flex items-center">
+                        <i class="fa-solid fa-lightbulb text-amber-500 mr-1.5"></i> 論理構成の改善ポイント
+                    </strong>
+                    <ul class="list-disc list-inside space-y-1 pl-1 text-[10px] text-slate-600 leading-normal">
+                        <li><strong>結論ファースト</strong>: 冒頭で志望目的と将来像を明確に宣言</li>
+                        <li><strong>必然性の強化</strong>: 貴学ならではの学び・研究環境との因果関係を明瞭化</li>
+                        <li><strong>アカデミック文体</strong>: 曖昧・口語的な表現を格調高い断定・意志表現に置換</li>
+                    </ul>
+                </div>
+            `;
+            tabContentContainer.appendChild(fullRevisedContainer);
+
+            // (B) 改善指導事項 (Defects)
             const defectsContainer = document.createElement('div');
             defectsContainer.id = "inspect-content-defects";
-            defectsContainer.className = "space-y-3";
+            defectsContainer.className = "space-y-3 hidden";
 
             if (defects.length > 0) {
                 defects.forEach((defect, idx) => {
@@ -1968,9 +2107,9 @@ ${text}
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center space-x-1.5">
                                 <i class="fa-solid ${icon} text-xs mt-0.5"></i>
-                                <strong class="font-bold text-slate-900 text-xs">${idx + 1}. ${defect.title}</strong>
+                                <strong class="font-bold text-slate-900 text-xs">${idx + 1}. ${escapeHtml(defect.title)}</strong>
                             </div>
-                            <span class="${badgeBg} text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">${defect.category}</span>
+                            <span class="${badgeBg} text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">${escapeHtml(defect.category)}</span>
                         </div>
 
                         ${defect.quotedText && defect.quotedText !== '本文全体' ? `
@@ -2026,7 +2165,45 @@ ${text}
             }
             tabContentContainer.appendChild(defectsContainer);
 
-            // (B) 評価の高いポイント (Strengths)
+            // (C) 段落別再構成 (Paragraph Reconstructions)
+            const paragraphsContainer = document.createElement('div');
+            paragraphsContainer.id = "inspect-content-paragraphs";
+            paragraphsContainer.className = "space-y-3 hidden";
+
+            if (paragraphReconstructions.length > 0) {
+                paragraphReconstructions.forEach((p, idx) => {
+                    const pBox = document.createElement('div');
+                    pBox.className = "p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs shadow-2xs";
+                    pBox.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <strong class="font-bold text-brand-700 flex items-center">
+                                <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center mr-1.5">${idx + 1}</span>
+                                ${escapeHtml(p.stepName)}
+                            </strong>
+                        </div>
+                        <p class="text-[10px] text-slate-500 pl-6 leading-relaxed">
+                            💡 <strong>構成意図:</strong> ${escapeHtml(p.point)}
+                        </p>
+                        <div class="p-2.5 bg-white rounded-lg border border-slate-200 text-[11px] text-slate-800 leading-relaxed font-medium">
+                            ${escapeHtml(p.improvedText)}
+                        </div>
+                        <div class="flex items-center justify-end space-x-2 pt-1">
+                            <button onclick="copyParagraphText(${idx})" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded text-[10px] font-bold transition flex items-center">
+                                <i class="fa-solid fa-copy mr-1 text-[9px]"></i> 段落コピー
+                            </button>
+                            <button onclick="insertParagraphText(${idx})" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded text-[10px] font-bold transition flex items-center">
+                                <i class="fa-solid fa-plus mr-1 text-[9px]"></i> エディタ末尾に追記
+                            </button>
+                        </div>
+                    `;
+                    paragraphsContainer.appendChild(pBox);
+                });
+            } else {
+                paragraphsContainer.innerHTML = `<div class="p-3 text-slate-500 text-center text-xs">段落別再構成データはありません</div>`;
+            }
+            tabContentContainer.appendChild(paragraphsContainer);
+
+            // (D) 評価の高いポイント (Strengths)
             const strengthsContainer = document.createElement('div');
             strengthsContainer.id = "inspect-content-strengths";
             strengthsContainer.className = "space-y-2 hidden";
@@ -2049,7 +2226,7 @@ ${text}
             }
             tabContentContainer.appendChild(strengthsContainer);
 
-            // (C) 文体・形式ルールチェック (Basic Rules)
+            // (E) 文体・形式ルールチェック (Basic Rules)
             const rulesContainer = document.createElement('div');
             rulesContainer.id = "inspect-content-rules";
             rulesContainer.className = "space-y-2 hidden";
@@ -2105,6 +2282,43 @@ ${text}
             insertImprovementToEditor(text);
         }
 
+        function copyParagraphText(idx) {
+            const p = (window.currentParagraphReconstructions || [])[idx];
+            if (!p) return;
+            copyToClipboardText(p.improvedText);
+        }
+
+        function insertParagraphText(idx) {
+            const p = (window.currentParagraphReconstructions || [])[idx];
+            if (!p) return;
+            insertImprovementToEditor(p.improvedText);
+        }
+
+        function copyFullRevisedEssay() {
+            const text = window.currentFullRevisedEssay || '';
+            if (!text) {
+                alert('コピーする改善案がありません');
+                return;
+            }
+            copyToClipboardText(text);
+        }
+
+        function applyFullRevisedEssay() {
+            const text = window.currentFullRevisedEssay || '';
+            if (!text) {
+                alert('適用する改善案がありません');
+                return;
+            }
+            if (confirm('現在のエディタの本文を、AIが論理構成を完成させた【全文改善案】に置き換えますか？\n（※元の構成ノートの内容は保持されます）')) {
+                const editor = document.getElementById('mainEssayText');
+                if (editor) {
+                    editor.value = text;
+                    onEssayTextChange();
+                    showToast('論理完成改善案をエディタに適用しました！');
+                }
+            }
+        }
+
         function renderRubricBar(title, score) {
             const val = score || 70;
             let barColor = "bg-indigo-600";
@@ -2127,16 +2341,16 @@ ${text}
         }
 
         function switchInspectSubTab(tabName) {
-            const tabs = ['defects', 'strengths', 'rules'];
+            const tabs = ['fullrevised', 'defects', 'paragraphs', 'strengths', 'rules'];
             tabs.forEach(t => {
                 const btn = document.getElementById(`subtab-${t}`);
                 const content = document.getElementById(`inspect-content-${t}`);
                 if (btn && content) {
                     if (t === tabName) {
-                        btn.className = "px-3 py-2 border-b-2 border-brand-600 text-brand-600 flex items-center space-x-1.5";
+                        btn.className = "px-3 py-2 border-b-2 border-brand-600 text-brand-600 flex items-center space-x-1.5 shrink-0";
                         content.classList.remove('hidden');
                     } else {
-                        btn.className = "px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5";
+                        btn.className = "px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-1.5 shrink-0";
                         content.classList.add('hidden');
                     }
                 }
